@@ -1,0 +1,646 @@
+workflows:
+  vanstay-one-file-apk:
+    name: VanStay One File Android APK
+    max_build_duration: 60
+    environment:
+      flutter: stable
+
+    scripts:
+      - name: Generate VanStay Flutter project
+        script: |
+          rm -rf android lib test pubspec.yaml analysis_options.yaml .metadata
+          flutter create --platforms=android --project-name vanstay_app .
+
+          cat > pubspec.yaml <<'EOF'
+          name: vanstay_app
+          description: VanStay caravan rental marketplace test app
+          publish_to: "none"
+          version: 1.0.0+1
+
+          environment:
+            sdk: ">=3.0.0 <4.0.0"
+
+          dependencies:
+            flutter:
+              sdk: flutter
+            cupertino_icons: ^1.0.8
+
+          dev_dependencies:
+            flutter_test:
+              sdk: flutter
+
+          flutter:
+            uses-material-design: true
+          EOF
+
+          mkdir -p lib
+          cat > lib/main.dart <<'EOF'
+          import 'package:flutter/material.dart';
+
+          void main() {
+            runApp(const VanStayApp());
+          }
+
+          class VanStayApp extends StatelessWidget {
+            const VanStayApp({super.key});
+
+            @override
+            Widget build(BuildContext context) {
+              return MaterialApp(
+                debugShowCheckedModeBanner: false,
+                title: 'VanStay',
+                theme: ThemeData(
+                  colorScheme: ColorScheme.fromSeed(
+                    seedColor: const Color(0xFF22A947),
+                  ),
+                  scaffoldBackgroundColor: const Color(0xFFF7F8FA),
+                  useMaterial3: true,
+                ),
+                home: const MainShell(),
+              );
+            }
+          }
+
+          class MainShell extends StatefulWidget {
+            const MainShell({super.key});
+
+            @override
+            State<MainShell> createState() => _MainShellState();
+          }
+
+          class _MainShellState extends State<MainShell> {
+            int index = 0;
+
+            final pages = const [
+              HomePage(),
+              FavouritesPage(),
+              BookingsPage(),
+              MessagesPage(),
+              ProfilePage(),
+            ];
+
+            @override
+            Widget build(BuildContext context) {
+              return Scaffold(
+                body: SafeArea(child: pages[index]),
+                bottomNavigationBar: NavigationBar(
+                  selectedIndex: index,
+                  onDestinationSelected: (value) => setState(() => index = value),
+                  destinations: const [
+                    NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+                    NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: 'Favourites'),
+                    NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'Bookings'),
+                    NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Messages'),
+                    NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
+                  ],
+                ),
+              );
+            }
+          }
+
+          class BrandBar extends StatelessWidget {
+            final String? title;
+            const BrandBar({super.key, this.title});
+
+            @override
+            Widget build(BuildContext context) {
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                child: Row(
+                  children: [
+                    if (title == null)
+                      const Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: 'Van', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFF152238))),
+                            TextSpan(text: 'Stay', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFF22A947))),
+                          ],
+                        ),
+                      )
+                    else
+                      Text(title!, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                    const Spacer(),
+                    IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none)),
+                  ],
+                ),
+              );
+            }
+          }
+
+          class HomePage extends StatelessWidget {
+            const HomePage({super.key});
+
+            @override
+            Widget build(BuildContext context) {
+              return ListView(
+                children: [
+                  const BrandBar(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Find your next\ncaravan stay',
+                          style: TextStyle(fontSize: 35, height: 1.05, fontWeight: FontWeight.w900, color: Color(0xFF14233B)),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text('Explore and book amazing caravans across the UK.', style: TextStyle(color: Colors.black54)),
+                        const SizedBox(height: 18),
+                        Card(
+                          elevation: 2,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              children: [
+                                const ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: Icon(Icons.location_on_outlined),
+                                  title: Text('Location', style: TextStyle(fontWeight: FontWeight.bold)),
+                                  subtitle: Text('Where are you going?'),
+                                ),
+                                const Divider(),
+                                const Row(
+                                  children: [
+                                    Expanded(child: _SmallInfo(icon: Icons.calendar_today, label: 'Check in', value: '24 Aug')),
+                                    SizedBox(width: 8),
+                                    Expanded(child: _SmallInfo(icon: Icons.event_available, label: 'Check out', value: '27 Aug')),
+                                  ],
+                                ),
+                                const Divider(),
+                                const ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: Icon(Icons.people_outline),
+                                  title: Text('Guests', style: TextStyle(fontWeight: FontWeight.bold)),
+                                  subtitle: Text('2 Adults, 2 Children'),
+                                ),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: FilledButton.icon(
+                                    onPressed: () {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('Search ready — demo mode')),
+                                      );
+                                    },
+                                    icon: const Icon(Icons.search),
+                                    label: const Padding(
+                                      padding: EdgeInsets.symmetric(vertical: 13),
+                                      child: Text('Search Caravans'),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 25),
+                        const _SectionTitle('Popular destinations'),
+                        const SizedBox(height: 10),
+                        const SizedBox(
+                          height: 125,
+                          child: Row(
+                            children: [
+                              Expanded(child: _Destination(name: 'Blackpool', icon: Icons.beach_access)),
+                              SizedBox(width: 10),
+                              Expanded(child: _Destination(name: 'Skegness', icon: Icons.holiday_village)),
+                              SizedBox(width: 10),
+                              Expanded(child: _Destination(name: 'Cornwall', icon: Icons.waves)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 26),
+                        const _SectionTitle('Recommended'),
+                        const SizedBox(height: 10),
+                        CaravanCard(
+                          title: 'Luxury 3 Bed Static Caravan',
+                          location: 'Blackpool, Lancashire',
+                          price: '£95 / night',
+                          rating: '4.9',
+                        ),
+                        const SizedBox(height: 14),
+                        CaravanCard(
+                          title: 'Modern Caravan Near The Beach',
+                          location: 'Cleveleys, Lancashire',
+                          price: '£80 / night',
+                          rating: '4.8',
+                        ),
+                        const SizedBox(height: 25),
+                      ],
+                    ),
+                  )
+                ],
+              );
+            }
+          }
+
+          class _SmallInfo extends StatelessWidget {
+            final IconData icon;
+            final String label;
+            final String value;
+            const _SmallInfo({required this.icon, required this.label, required this.value});
+
+            @override
+            Widget build(BuildContext context) {
+              return Row(
+                children: [
+                  Icon(icon, size: 20),
+                  const SizedBox(width: 8),
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    Text(value),
+                  ]),
+                ],
+              );
+            }
+          }
+
+          class _SectionTitle extends StatelessWidget {
+            final String text;
+            const _SectionTitle(this.text);
+            @override
+            Widget build(BuildContext context) =>
+                Text(text, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800));
+          }
+
+          class _Destination extends StatelessWidget {
+            final String name;
+            final IconData icon;
+            const _Destination({required this.name, required this.icon});
+
+            @override
+            Widget build(BuildContext context) {
+              return Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF214E3D), Color(0xFF112B24)],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(icon, color: Colors.white, size: 30),
+                      const SizedBox(height: 8),
+                      Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ),
+              );
+            }
+          }
+
+          class CaravanCard extends StatelessWidget {
+            final String title;
+            final String location;
+            final String price;
+            final String rating;
+            const CaravanCard({
+              super.key,
+              required this.title,
+              required this.location,
+              required this.price,
+              required this.rating,
+            });
+
+            @override
+            Widget build(BuildContext context) {
+              return InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () {
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => CaravanDetails(title: title, location: location, price: price)));
+                },
+                child: Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        height: 170,
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(colors: [Color(0xFFD2E8C8), Color(0xFF7D9A72)]),
+                        ),
+                        child: const Center(child: Icon(Icons.holiday_village, size: 92, color: Colors.white)),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              Expanded(child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+                              const Icon(Icons.favorite_border),
+                            ]),
+                            const SizedBox(height: 7),
+                            Text('📍 $location   ⭐ $rating', style: const TextStyle(color: Colors.black54)),
+                            const SizedBox(height: 10),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(price, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                            ),
+                          ],
+                        ),
+                      )
+                    ],
+                  ),
+                ),
+              );
+            }
+          }
+
+          class CaravanDetails extends StatelessWidget {
+            final String title;
+            final String location;
+            final String price;
+            const CaravanDetails({super.key, required this.title, required this.location, required this.price});
+
+            @override
+            Widget build(BuildContext context) {
+              return Scaffold(
+                appBar: AppBar(title: const Text('Caravan details')),
+                body: ListView(
+                  children: [
+                    Container(
+                      height: 260,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(colors: [Color(0xFF26483A), Color(0xFFB4D99F)]),
+                      ),
+                      child: const Center(child: Icon(Icons.holiday_village, size: 130, color: Colors.white)),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+                          const SizedBox(height: 6),
+                          Text('📍 $location   ⭐ 4.9 (56)'),
+                          const SizedBox(height: 18),
+                          const Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _Feature(icon: Icons.people_outline, text: '6 Guests'),
+                              _Feature(icon: Icons.bed_outlined, text: '3 Bedrooms'),
+                              _Feature(icon: Icons.bathtub_outlined, text: '1 Bathroom'),
+                            ],
+                          ),
+                          const SizedBox(height: 22),
+                          const Text('About this caravan', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 8),
+                          const Text('Beautiful modern caravan with a spacious decking area. Perfect for a family holiday and close to local attractions.'),
+                          const SizedBox(height: 22),
+                          const Text('Amenities', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 10),
+                          const Wrap(
+                            spacing: 12,
+                            runSpacing: 10,
+                            children: [
+                              Chip(label: Text('Wi-Fi')),
+                              Chip(label: Text('Parking')),
+                              Chip(label: Text('Heating')),
+                              Chip(label: Text('TV')),
+                              Chip(label: Text('Pet friendly')),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
+                          Row(
+                            children: [
+                              Expanded(child: Text(price, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900))),
+                              Expanded(
+                                child: FilledButton(
+                                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BookingPage())),
+                                  child: const Text('Check availability'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    )
+                  ],
+                ),
+              );
+            }
+          }
+
+          class _Feature extends StatelessWidget {
+            final IconData icon;
+            final String text;
+            const _Feature({required this.icon, required this.text});
+            @override
+            Widget build(BuildContext context) => Column(children: [Icon(icon), const SizedBox(height: 4), Text(text, style: const TextStyle(fontSize: 12))]);
+          }
+
+          class BookingPage extends StatelessWidget {
+            const BookingPage({super.key});
+
+            @override
+            Widget build(BuildContext context) {
+              return Scaffold(
+                appBar: AppBar(title: const Text('Booking')),
+                body: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: ListView(
+                    children: [
+                      const Card(
+                        child: ListTile(
+                          leading: CircleAvatar(child: Icon(Icons.holiday_village)),
+                          title: Text('Luxury 3 Bed Static Caravan', style: TextStyle(fontWeight: FontWeight.bold)),
+                          subtitle: Text('Blackpool, Lancashire'),
+                          trailing: Text('£95/night', style: TextStyle(color: Color(0xFF22A947), fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      const Text('Select dates', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 12),
+                      CalendarDatePicker(
+                        initialDate: DateTime.now().add(const Duration(days: 7)),
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime.now().add(const Duration(days: 500)),
+                        onDateChanged: (_) {},
+                      ),
+                      const Divider(),
+                      const ListTile(title: Text('3 nights'), trailing: Text('£285.00')),
+                      const ListTile(title: Text('Cleaning fee'), trailing: Text('£30.00')),
+                      const ListTile(title: Text('Service fee'), trailing: Text('£15.00')),
+                      const Divider(),
+                      const ListTile(
+                        title: Text('Total', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+                        trailing: Text('£330.00', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+                      ),
+                      FilledButton(
+                        onPressed: () => showDialog(
+                          context: context,
+                          builder: (_) => AlertDialog(
+                            title: const Text('Payment demo'),
+                            content: const Text('Card, PayPal and Klarna will be available here when the live payment account is connected.'),
+                            actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+                          ),
+                        ),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 14),
+                          child: Text('Continue to payment'),
+                        ),
+                      )
+                    ],
+                  ),
+                ),
+              );
+            }
+          }
+
+          class FavouritesPage extends StatelessWidget {
+            const FavouritesPage({super.key});
+            @override
+            Widget build(BuildContext context) => ListView(
+              padding: const EdgeInsets.all(20),
+              children: const [
+                BrandBar(title: 'Favourites'),
+                CaravanCard(title: 'Luxury 3 Bed Static Caravan', location: 'Blackpool, Lancashire', price: '£95 / night', rating: '4.9'),
+              ],
+            );
+          }
+
+          class BookingsPage extends StatelessWidget {
+            const BookingsPage({super.key});
+            @override
+            Widget build(BuildContext context) => ListView(
+              padding: const EdgeInsets.all(20),
+              children: const [
+                BrandBar(title: 'Your bookings'),
+                _BookingTile(title: 'Luxury 3 Bed Static Caravan', date: '24–27 Aug', status: 'Confirmed', amount: '£285'),
+                _BookingTile(title: 'Seaside Family Caravan', date: '12–15 Sep', status: 'Pending', amount: '£240'),
+              ],
+            );
+          }
+
+          class _BookingTile extends StatelessWidget {
+            final String title, date, status, amount;
+            const _BookingTile({required this.title, required this.date, required this.status, required this.amount});
+            @override
+            Widget build(BuildContext context) => Card(
+              child: ListTile(
+                leading: const CircleAvatar(child: Icon(Icons.holiday_village)),
+                title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text('$date • $status'),
+                trailing: Text(amount, style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            );
+          }
+
+          class MessagesPage extends StatelessWidget {
+            const MessagesPage({super.key});
+            @override
+            Widget build(BuildContext context) => ListView(
+              padding: const EdgeInsets.all(20),
+              children: const [
+                BrandBar(title: 'Messages'),
+                _MessageTile(name: 'John Smith', message: 'Hi, is the caravan available for next weekend?', time: '10:30'),
+                _MessageTile(name: 'Sarah Johnson', message: 'Thank you! Looking forward to it.', time: 'Yesterday'),
+                _MessageTile(name: 'Michael Brown', message: 'Can I bring my dog?', time: 'Yesterday'),
+              ],
+            );
+          }
+
+          class _MessageTile extends StatelessWidget {
+            final String name, message, time;
+            const _MessageTile({required this.name, required this.message, required this.time});
+            @override
+            Widget build(BuildContext context) => Card(
+              child: ListTile(
+                leading: CircleAvatar(child: Text(name.substring(0, 1))),
+                title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(message, maxLines: 1, overflow: TextOverflow.ellipsis),
+                trailing: Text(time, style: const TextStyle(fontSize: 11)),
+              ),
+            );
+          }
+
+          class ProfilePage extends StatelessWidget {
+            const ProfilePage({super.key});
+
+            @override
+            Widget build(BuildContext context) {
+              return ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  const BrandBar(title: 'Owner dashboard'),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: const [
+                          Text('Earnings this month', style: TextStyle(color: Colors.black54)),
+                          SizedBox(height: 6),
+                          Text('£1,850.00', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w900)),
+                          SizedBox(height: 4),
+                          Text('+12% from last month', style: TextStyle(color: Color(0xFF22A947), fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Row(
+                    children: [
+                      Expanded(child: _Stat(value: '12', label: 'Bookings')),
+                      SizedBox(width: 8),
+                      Expanded(child: _Stat(value: '5', label: 'Upcoming')),
+                      SizedBox(width: 8),
+                      Expanded(child: _Stat(value: '£950', label: 'Pending')),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: null,
+                    icon: Icon(Icons.add),
+                    label: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 14),
+                      child: Text('Add new caravan'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: null,
+                    icon: Icon(Icons.account_balance_wallet_outlined),
+                    label: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 14),
+                      child: Text('VanStay Wallet • £620 available'),
+                    ),
+                  ),
+                ],
+              );
+            }
+          }
+
+          class _Stat extends StatelessWidget {
+            final String value, label;
+            const _Stat({required this.value, required this.label});
+            @override
+            Widget build(BuildContext context) => Card(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+                child: Column(
+                  children: [
+                    Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 3),
+                    Text(label, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                  ],
+                ),
+              ),
+            );
+          }
+          EOF
+
+      - name: Get Flutter packages
+        script: flutter pub get
+
+      - name: Build VanStay APK
+        script: flutter build apk --debug
+
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk
